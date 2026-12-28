@@ -1,0 +1,39 @@
+[project]
+name = "bassteacher"
+version = "0.1.0"
+license = "GPL-3.0-only"
+description = "YouTube -> Bass-Tabs -> Play-Along"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+  "fastapi",
+  "uvicorn",
+  "yt-dlp[default]",
+  "demucs",
+  "torch",
+  "torchaudio",
+  "beat-this",
+  "basic-pitch[onnx]",
+  "soundfile",
+  "numpy",
+  "scipy",
+  "pretty_midi",
+  "soxr",
+  "setuptools<81",
+  "pedalboard>=0.9.26",
+]
+[dependency-groups]
+dev = ["pytest", "httpx", "playwright"]
+[tool.uv]
+package = false
+# Basic Pitch laeuft hier ueber ONNX; TensorFlow wird nicht gebraucht.
+override-dependencies = ["tensorflow ; sys_platform == 'never'", "tensorflow-macos ; sys_platform == 'never'"]
+# Unter Windows gibt es auf PyPI nur torch ohne Grafikkarten-Unterstützung.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cuda", marker = "sys_platform == 'win32'" }]
+[[tool.uv.index]]
+name = "pytorch-cuda"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

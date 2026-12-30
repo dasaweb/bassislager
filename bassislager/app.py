@@ -2,6 +2,7 @@
 import hashlib
 import io
 import re
+import subprocess
 import tempfile
 import threading
 import time
@@ -17,7 +18,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import cache, hardware, update
+from . import cache, hardware, shortcut, update
 from .cache import Song, ordered, read_order, video_id, write_json, write_order
 from .jobs import STAGES, Transposer, Worker, affected, is_ready, pending
 from .pipeline import key, local, separate, transpose
@@ -281,6 +282,27 @@ def media(vid: str, name: Literal["play", "stems"], by: By = 0):
     if not path.exists():
         raise HTTPException(404, "Noch nicht fertig")
     return FileResponse(path, media_type="video/mp4")
+
+
+def at_home(request: Request) -> bool:
+    """Nur am Rechner selbst anbieten, nicht am Handy: die Verknüpfung landet auf dem Desktop des Servers."""
+    return request.client.host in {"127.0.0.1", "::1"} and shortcut.possible()
+
+
+@app.get("/api/shortcut")
+def shortcut_status(request: Request):
+    return {"possible": at_home(request)}
+
+
+@app.post("/api/shortcut")
+def create_shortcut(request: Request):
+    if not at_home(request):
+        raise HTTPException(403, "Das geht nur in Windows, direkt am Rechner.")
+    try:
+        shortcut.create()
+    except (OSError, subprocess.SubprocessError) as e:
+        raise HTTPException(500, f"Verknüpfung nicht angelegt: {e}")
+    return {"ok": True}
 
 
 @app.get("/api/update")

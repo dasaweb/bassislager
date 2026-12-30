@@ -179,6 +179,21 @@ async function remove(song) {
   });
 }
 
+// ---------- Verknüpfung auf dem Windows-Desktop; der Server sagt, ob das hier geht ----------
+api("/api/shortcut").then(({ possible }) => { $("shortcut").hidden = !possible; }).catch(() => {});
+$("shortcut").querySelector("button").addEventListener("click", async (e) => {
+  const button = e.currentTarget, note = $("shortcut").querySelector("span");
+  button.disabled = true;
+  note.textContent = "";
+  try {
+    await post("/api/shortcut");
+    note.textContent = "Liegt auf dem Desktop. Du kannst sie in jeden Windows-Ordner verschieben.";
+  } catch (err) {
+    note.textContent = err.message;
+  }
+  button.disabled = false;
+});
+
 // ---------- Reihenfolge ändern: am Griff ziehen (Maus und Finger) oder Pfeiltasten ----------
 let dragging = null, moves = 0;   // moves zählt Änderungen, damit eine ältere Serverantwort sie nicht zurückdreht
 function saveOrder() {

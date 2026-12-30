@@ -25,6 +25,8 @@ Fertige Songs liegen in `data/` und öffnen sofort. Alles läuft auf dem eigenen
 
 Beim ersten Mal lädt das Skript Python, alle Pakete, ffmpeg und Deno. Dafür sollten etwa 6 GB frei sein.
 Danach öffnet sich der Browser. Beim ersten Song kommen noch die Modelle dazu.
+Unter der Songliste legt „Verknüpfung auf den Desktop legen“ ein Symbol zum Starten an. Das kannst du in jeden Ordner verschieben.
+Hast du den Bassislager-Ordner verschoben, die Verknüpfung dort neu anlegen.
 Alles landet im Ordner selbst, bis auf Python, den Paket-Cache von uv und die Modelle, die im Benutzerordner liegen.
 
 Ob deine Grafikkarte genutzt wird und wie lange ein Song etwa dauert, steht beim Start im Fenster (siehe [Trennmodelle](#trennmodelle)).
@@ -51,7 +53,8 @@ Getestet unter Windows 11 mit NVIDIA-Karte. Hakt es, bitte ein Issue mit der Mel
    Der erste Start lädt mehrere Gigabyte. Danach öffnet sich der Browser in Windows, sonst <http://localhost:8321> aufrufen. Beenden mit `Strg+C`.
 
 Beim nächsten Mal reicht `~/bassislager/start.sh`. Oder ohne Ubuntu-Fenster: im Windows-Explorer
-`\\wsl.localhost\Ubuntu\home\<Name>\bassislager` öffnen und `start.bat` doppelklicken.
+`\\wsl.localhost\Ubuntu\home\<Name>\bassislager` öffnen und `start.bat` doppelklicken. Noch bequemer:
+in der Oberfläche unter der Songliste „Verknüpfung auf den Desktop legen“ wählen.
 
 - Eine NVIDIA-Karte funktioniert auch in WSL. Dafür genügt der normale Treiber in Windows, in Ubuntu keinen eigenen installieren.
 - Den Ordner in Ubuntu lassen (`~/…`), nicht unter `/mnt/c/…`: dort sind Dateizugriffe deutlich langsamer.

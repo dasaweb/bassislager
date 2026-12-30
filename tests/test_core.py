@@ -542,6 +542,23 @@ def test_local_files(tmp_path, monkeypatch):
     assert not list((tmp_path / "data").glob(".upload-*"))
 
 
+def test_shortcut_only_on_this_computer(monkeypatch):
+    from fastapi.testclient import TestClient
+    from bassislager import app
+    made = []
+    monkeypatch.setattr(app.shortcut, "possible", lambda: True)
+    monkeypatch.setattr(app.shortcut, "create", lambda: made.append(1))
+    phone, here = TestClient(app.app, client=("192.168.1.5", 1)), TestClient(app.app, client=("127.0.0.1", 1))
+    assert phone.get("/api/shortcut").json() == {"possible": False} and phone.post("/api/shortcut").status_code == 403 and not made
+    assert here.get("/api/shortcut").json() == {"possible": True} and here.post("/api/shortcut").status_code == 200 and made
+
+    def fail():
+        raise OSError("kein Desktop")
+    monkeypatch.setattr(app.shortcut, "create", fail)
+    got = here.post("/api/shortcut")
+    assert got.status_code == 500 and "kein Desktop" in got.json()["detail"]
+
+
 def test_delete_while_file_is_open(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
     from bassislager import app

@@ -13,6 +13,7 @@ dependencies = [
   "torchaudio",
   "beat-this",
   "basic-pitch[onnx]",
+  "librosa",
   "soundfile",
   "numpy",
   "scipy",

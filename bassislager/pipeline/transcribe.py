@@ -1,11 +1,32 @@
-"""Schritt 4: Bass-Stem -> Noten (Basic Pitch)."""
+"""Schritt 4: Bass-Stem -> Noten."""
+import re
+
 import numpy as np
 import soundfile as sf
 
 from ..cache import write_json
+from . import mono
 
 LOW_HZ, HIGH_HZ = 29.0, 400.0  # tiefes H (5-Saiter) bis g' (G-Saite, 24. Bund)
 SILENCE_DB = -35  # leiser als die lauten Töne um mehr als das: kein Bass, nur Übersprechen
+
+# Name -> (Anzeige, Erklärung)
+METHODS = {
+    "mono": ("Einstimmig, genauer (voreingestellt)",
+             "Einstimmig (pYIN): sucht immer nur einen Ton und beginnt bei jedem Anschlag eine neue Note. "
+             "Trifft Rhythmus und Oktave meist besser, auch bei verzerrtem Bass. Doppelgriffe erkennt es nicht."),
+    "poly": ("Mehrstimmig, auch Doppelgriffe",
+             "Mehrstimmig (Basic Pitch): ein neuronales Netz für mehrere Töne zugleich. "
+             "Gut bei Doppelgriffen und Akkorden, hält aber leicht Obertöne für eigene, zu hohe Noten."),
+}
+METHOD_TIP = "Getrennt wird dabei nicht neu, es dauert also nicht lange. Zu viele oder zu wenige Noten? Im Player hilft der Regler „Notenmenge“."
+
+
+def method_for(song) -> str:
+    """Gewählte Methode; ohne Wahl die, mit der die Noten schon erkannt wurden, sonst einstimmig."""
+    meta = song.meta
+    used = re.match(r"transcribe:\d+(:mono)?", meta["stages"].get("transcribe", ""))
+    return meta.get("method") or ("poly" if used and not used[1] else "mono")
 
 
 def drop_bleed(notes: list[dict], audio: np.ndarray, sr: int) -> list[dict]:
@@ -19,6 +40,7 @@ def drop_bleed(notes: list[dict], audio: np.ndarray, sr: int) -> list[dict]:
 
 
 def notes_from_audio(path, report=lambda fraction, detail="": None) -> list[dict]:
+    """Mehrstimmig mit Basic Pitch."""
     from basic_pitch import ICASSP_2022_MODEL_PATH
     from basic_pitch.inference import AUDIO_N_SAMPLES, FFT_HOP, Model, predict
 
@@ -56,6 +78,9 @@ def to_midi(notes: list[dict], by: int = 0):
 
 def run(song, report=lambda fraction, detail="": None) -> None:
     report(None, "Modell laden")
-    notes = notes_from_audio(song.path("bass.wav"), report)
+    if method_for(song) == "mono":
+        notes = mono.notes_from_audio(song.path("bass.wav"), LOW_HZ, HIGH_HZ, report)
+    else:
+        notes = notes_from_audio(song.path("bass.wav"), report)
     write_json(song.path("notes.json"), notes)
     to_midi(notes).write(str(song.path("bass.mid")))

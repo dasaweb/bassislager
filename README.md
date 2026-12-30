@@ -88,6 +88,8 @@ und startet, falls nötig, auch den Server neu (nicht während einer Analyse).
 - **Zeitleiste** unter dem Video: ziehen oder klicken, um zu springen.
 - **Transponieren − / +**: rechnet Bass und übrige Instrumente um Halbtöne höher oder tiefer, das Schlagzeug bleibt; die Tabs
   ziehen mit. Die letzten drei Tonarten je Song bleiben gespeichert. 
+- **Notenerkennung** („Schritte → Noten erkennen“): „Einstimmig“ sucht immer nur einen Ton und trifft Rhythmus und Oktave meist besser.
+  „Mehrstimmig“ (Basic Pitch) erkennt auch Doppelgriffe, dafür mehr falsche Töne. Ältere Songs behalten ihre Noten, bis du dort „Ab hier neu“ wählst.
 - **Notenmenge** (Box Notenblatt): weniger lässt Geisternoten, Nachklang und Obertöne weg, „alles“ zeigt jeden erkannten Ton.
 - **Bass angleichen** (Box Lautstärke, normal an): hebt leise Stellen im Bass an.
 - **Fingersatz**: Lage, Leersaiten und Griffweite, gilt für alle Songs.

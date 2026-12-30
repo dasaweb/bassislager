@@ -40,24 +40,30 @@ const WHAT = {
   mux: "Video mit allen Tonspuren",
 };
 
-// „?“ neben „Instrumente trennen“: Grafikkarte, Dauer und Modelle, auf Klick ein- und ausblendbar
-function modelHint(models, [verdict, measured]) {
+// „?“ neben dem Namen eines Schritts: Erklärung der Auswahl, auf Klick ein- und ausblendbar
+function hint(label, before, options, after) {
   const text = el("div", { className: "hint", hidden: true },
-    el("p", { textContent: verdict }),
-    el("p", { textContent: "Erwartete Dauer für einen Song von 4 Minuten:" }),
-    el("ul", {}, ...models.map((m) => el("li", { textContent: m.hint }))),
-    el("p", { textContent: measured }));
+    ...before.map((t) => el("p", { textContent: t })),
+    el("ul", {}, ...options.map((o) => el("li", { textContent: o.hint }))),
+    el("p", { textContent: after }));
   const button = el("button", { type: "button", className: "help", textContent: "?", onclick: () => {
     text.hidden = !text.hidden;
     button.setAttribute("aria-expanded", !text.hidden);
   } });
-  button.setAttribute("aria-label", "Hinweis zu Dauer und Modellen");
+  button.setAttribute("aria-label", label);
   button.setAttribute("aria-expanded", "false");
   return [button, text];
 }
 
+function picker(options, chosen, label) {
+  const select = el("select", { className: "model" }, ...options.map((o) => el("option", {
+    value: o.name, selected: o.name === chosen, textContent: o.label })));
+  select.setAttribute("aria-label", label);
+  return select;
+}
+
 // Eine Karte pro Verarbeitungsschritt: Nummer, Name, Balken, Prozent/Zeit, was gerade passiert
-function stepCard(stage, number, stages, restart, { models, hardware, separator }) {
+function stepCard(stage, number, stages, restart, { models, methods, methodTip, hardware, separator, method }) {
   const bar = el("progress", { max: 1 });
   bar.setAttribute("aria-label", stage.label);
   const badge = el("span", { className: "badge", textContent: number });
@@ -66,17 +72,20 @@ function stepCard(stage, number, stages, restart, { models, hardware, separator 
   const card = el("li", { className: "step" }, badge,
     el("div", { className: "head" }, el("span", { className: "name", textContent: stage.label }), el("span", { className: "value" })),
     bar, detail);
-  if (stage.name === "separate") {
-    const [help, hint] = modelHint(models, hardware);
+  const [help, text] = {
+    separate: () => hint("Hinweis zu Dauer und Modellen", [hardware[0], "Erwartete Dauer für einen Song von 4 Minuten:"], models, hardware[1]),
+    transcribe: () => hint("Hinweis zu den Arten der Notenerkennung", [], methods, methodTip),
+  }[stage.name]?.() ?? [];
+  if (help) {
     card.querySelector(".name").after(help);
-    card.append(hint);
+    card.append(text);
   }
   const splits = (name) => models.find((m) => m.name === name)?.splits ?? "";
-  let what = stage.name === "separate" ? splits(separator) : WHAT[stage.name] ?? "", after = "", model = null;
+  let what = stage.name === "separate" ? splits(separator) : WHAT[stage.name] ?? "", after = "", choice = null;
   if (restart) {
     const names = stage.affects.map((n) => stages.find((s) => s.name === n).label);
     after = names.length ? ` · danach neu: ${names.join(", ")}` : " · sonst ändert sich nichts";
-    const button = el("button", { textContent: "Ab hier neu", onclick: () => restart(stage.name, model?.value) });
+    const button = el("button", { textContent: "Ab hier neu", onclick: () => restart(stage.name, choice && { [stage.name === "separate" ? "model" : "method"]: choice.value }) });
     button.setAttribute("aria-label", `Ab „${stage.label}“ neu berechnen`);
     // zeigen, welche Karten mitlaufen
     const show = (on) => [...card.parentElement.children].forEach((c, i) =>
@@ -84,13 +93,11 @@ function stepCard(stage, number, stages, restart, { models, hardware, separator 
     for (const [type, on] of [["mouseenter", true], ["mouseleave", false], ["focus", true], ["blur", false]])
       button.addEventListener(type, () => show(on));
     if (stage.name === "separate") {
-      model = el("select", { className: "model" }, ...models.map((m) => el("option", {
-        value: m.name, selected: m.name === separator,
-        textContent: m.label })));
-      model.setAttribute("aria-label", "Modell zum Trennen");
-      model.addEventListener("change", () => { what = splits(model.value); detail.textContent = what + after; });
-      card.append(model);
+      choice = picker(models, separator, "Modell zum Trennen");
+      choice.addEventListener("change", () => { what = splits(choice.value); detail.textContent = what + after; });
     }
+    if (stage.name === "transcribe") choice = picker(methods, method, "Art der Notenerkennung");
+    if (choice) card.append(choice);
     card.append(button);
   }
   card.update = (step = { status: "waiting" }) => {
@@ -112,8 +119,8 @@ function stepCard(stage, number, stages, restart, { models, hardware, separator 
 
 const rows = new Map();   // Video-ID -> Listeneintrag; bleibt stehen, damit Balken nicht flackern
 
-function songRow(s, { stages, models, hardware }) {
-  const key = [s.separator, s.status, s.title, s.outdated, s.error].join("|");
+function songRow(s, { stages, models, methods, method_tip: methodTip, hardware }) {
+  const key = [s.separator, s.method, s.status, s.title, s.outdated, s.error].join("|");
   let li = rows.get(s.id);
   if (li?.key !== key) {
     const active = ["queued", "running"].includes(s.status);
@@ -127,8 +134,8 @@ function songRow(s, { stages, models, hardware }) {
     li = el("li", { className: "song" }, dragHandle(s), cover, info, actions);
     li.id = `song-${s.id}`;
     li.key = key;
-    const again = (start, model) => run(() => post(`/api/songs/${s.id}/refresh?${new URLSearchParams({ ...(start && { start }), ...(model && { model }) })}`));
-    li.steps = stages.map((stage, i) => [stage.name, stepCard(stage, i + 1, stages, active ? null : again, { models, hardware, separator: s.separator })]);
+    const again = (start, choice) => run(() => post(`/api/songs/${s.id}/refresh?${new URLSearchParams({ ...(start && { start }), ...choice })}`));
+    li.steps = stages.map((stage, i) => [stage.name, stepCard(stage, i + 1, stages, active ? null : again, { models, methods, methodTip, hardware, separator: s.separator, method: s.method })]);
     const panel = el("ol", { className: "steps", hidden: !active && s.status !== "error" }, ...li.steps.map(([, card]) => card));
     if (["error", "interrupted"].includes(s.status) || s.outdated) {
       const label = s.status === "error" ? "Nochmal" : s.outdated ? "Neu analysieren" : "Fortsetzen";

@@ -167,10 +167,11 @@ def test_interrupted_job_resumes(tmp_path, monkeypatch):
     assert ran == ["download", "separate", "beats", "transcribe", "mux"]
 
 
-def test_synthetic_bassline(tmp_path):
-    """Bekannte Linie als Audio durch Basic Pitch und Quantisierung schicken."""
+@pytest.mark.parametrize("method", ["mono", "poly"])
+def test_synthetic_bassline(tmp_path, method):
+    """Bekannte Linie als Audio durch beide Notenerkennungen und Quantisierung schicken."""
     import soundfile as sf
-    from bassislager.pipeline.transcribe import notes_from_audio
+    from bassislager.pipeline import mono, transcribe
     riff, sr = [42, 37, 40, 42, 40, 37, 35, 37, 33, 33, 45, 33, 38, 38, 31, 28] * 2, 44100
     audio = np.zeros(int(sr * 18))
     for i, p in enumerate(riff):
@@ -181,10 +182,30 @@ def test_synthetic_bassline(tmp_path):
         a = int(sr * (BEATS[0] + i * BEAT / 2))
         audio[a:a + len(t)] += 0.25 * tone * env
     sf.write(tmp_path / "b.wav", audio, sr)
-    got = {(n.start, n.pitch) for n in quantize(notes_from_audio(tmp_path / "b.wav"), BEATS, DOWNS).notes}
+    notes = mono.notes_from_audio(tmp_path / "b.wav", 29, 400) if method == "mono" else transcribe.notes_from_audio(tmp_path / "b.wav")
+    got = {(n.start, n.pitch) for n in quantize(notes, BEATS, DOWNS).notes}
     want = {(i * TPB // 2, p) for i, p in enumerate(riff)}
     hit = len(got & want)
     assert hit / len(want) >= 0.9 and hit / len(got) >= 0.9, (len(got), hit, len(want), sorted(got ^ want))
+
+
+def test_weak_attacks_are_joined():
+    from bassislager.pipeline.cleanup import select_hits
+    notes = [{"start": i / 2, "end": i / 2 + 0.5, "pitch": p, "vel": 1, "hit": h} for i, (p, h) in enumerate([(33, 0.9), (33, 0.25), (35, 0.25)])]
+    assert select_hits(notes, 2) == notes
+    assert [(n["pitch"], n["end"]) for n in select_hits(notes, 1)] == [(33, 1.0)]
+
+
+def test_note_method_is_kept_and_chosen(tmp_path, monkeypatch):
+    from bassislager.pipeline.transcribe import method_for
+    monkeypatch.setattr(cache, "DATA", tmp_path)
+    song = cache.Song(VID)
+    song.update(separator="htdemucs")
+    assert method_for(song) == "mono"                       # neuer Song
+    song.update(stages={"transcribe": "transcribe:2|x"})
+    assert method_for(song) == "poly" and jobs.stamps(song)["transcribe"].startswith("transcribe:2|")   # alte Songs bleiben gültig
+    song.update(method="mono")
+    assert "transcribe" in jobs.pending(song) and jobs.stamps(song)["transcribe"].startswith("transcribe:2:mono|")
 
 
 def test_bleed_is_dropped():

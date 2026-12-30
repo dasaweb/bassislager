@@ -20,10 +20,11 @@ STAGES = [
 
 def stamps(song: Song) -> dict[str, str]:
     """Sollzustand: Version je Schritt, verkettet mit denen seiner Eingaben."""
-    model = separate.model_for(song)
+    choice = {"separate": f":{separate.model_for(song)}",
+              "transcribe": ":mono" if transcribe.method_for(song) == "mono" else ""}   # ohne Zusatz: mehrstimmig
     out: dict[str, str] = {}
     for name, _, _, version, deps in STAGES:
-        own = f"{name}:{version}" + (f":{model}" if name == "separate" else "")
+        own = f"{name}:{version}" + choice.get(name, "")
         out[name] = "|".join([own, *(out[d] for d in deps)])
     return out
 
@@ -102,13 +103,15 @@ class Worker:
         self.lock = threading.Lock()
         threading.Thread(target=self._loop, daemon=True).start()
 
-    def submit(self, song: Song, start: str | None = None, model: str | None = None) -> None:
+    def submit(self, song: Song, start: str | None = None, model: str | None = None,
+               method: str | None = None) -> None:
         """Offene Schritte rechnen; mit start auch diesen und alle davon abhängigen neu."""
         with self.lock:
             if self.state.get(song.id, {}).get("status") in {"queued", "running"}:
                 return
             chosen = model or separate.model_for(song)
-            song.update(separator=chosen if chosen in separate.MODELS else separate.default())
+            song.update(separator=chosen if chosen in separate.MODELS else separate.default(),
+                        method=method or transcribe.method_for(song))
             if start:   # nur als veraltet markieren: scheitert der Lauf, bleibt der Song abspielbar
                 done = song.meta["stages"]
                 song.update(stages={**done, **{n: "neu berechnen" for n in affected(start) if n in done}})

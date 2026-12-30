@@ -26,7 +26,7 @@ from .pipeline.cleanup import LEVELS, notes_for
 from .pipeline.alphatex import render
 from .pipeline.fretting import MAX_FRET, Style, assign, by_hand, parse_tuning, pattern, strings_for
 from .pipeline.quantize import quantize
-from .pipeline.transcribe import to_midi
+from .pipeline.transcribe import METHOD_TIP, METHODS, method_for, to_midi
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 app = FastAPI(title="Bassislager")
@@ -55,7 +55,8 @@ def describe(song: Song) -> dict:
     ready = is_ready(song) and not (job and job["status"] in {"queued", "running"})
     out = {"id": song.id, "title": meta.get("title") or song.id, "channel": meta.get("channel"),
            "duration": meta.get("duration"), "url": None if song.local else f"https://www.youtube.com/watch?v={song.id}",
-           "instruments": meta.get("instruments", []), "separator": separate.model_for(song), "done": list(meta["stages"]),
+           "instruments": meta.get("instruments", []), "separator": separate.model_for(song), "method": method_for(song),
+           "done": list(meta["stages"]),
            "status": "ready" if ready else "interrupted", "playable": ready, "outdated": ready and bool(pending(song))}
     todo = pending(song)
     out["steps"] = {name: {"status": "cached" if name not in todo else "outdated" if name in meta["stages"] else "waiting"}
@@ -76,7 +77,8 @@ def list_songs():
     models = [{"name": n, "label": f"{m.label} (ca. {m.minutes(gpu)} Min.{'' if gpu else ' ohne Grafikkarte'})", "splits": m.splits,
                "hint": f"{m.label}: ca. {m.minutes(gpu)} Min., {m.note}" + (" (voreingestellt)" if n == default else "")}
               for n, m in separate.MODELS.items()]
-    return {"models": models, "hardware": [hardware.verdict(), hardware.measured()],
+    return {"models": models, "methods": [{"name": n, "label": label, "hint": hint} for n, (label, hint) in METHODS.items()], "method_tip": METHOD_TIP,
+            "hardware": [hardware.verdict(), hardware.measured()],
             "stages": [{"name": s[0], "label": s[1], "affects": affected(s[0])[1:]} for s in STAGES],
             "songs": [describe(s) for s in ordered()]}
 
@@ -140,16 +142,18 @@ async def add_file(request: Request, name: Annotated[str, Query(max_length=300)]
 
 
 @app.post("/api/songs/{vid}/refresh")
-def refresh(vid: str, start: str | None = None, model: str | None = None):
+def refresh(vid: str, start: str | None = None, model: str | None = None, method: str | None = None):
     """Veraltete Schritte neu rechnen; mit start ab diesem Schritt samt allen abhängigen.
-    model wählt das Trennmodell, wenn dieser Schritt dabei ist."""
+    model wählt das Trennmodell, method die Notenerkennung, wenn dieser Schritt dabei ist."""
     song = known(vid)
     if start and start not in {s[0] for s in STAGES}:
         raise HTTPException(400, "Unbekannter Schritt")
     if model and (start not in {"download", "separate"} or model not in separate.MODELS):
         raise HTTPException(400, "Dieses Trennmodell ist nicht verfügbar")
+    if method and (start not in {"download", "separate", "transcribe"} or method not in METHODS):
+        raise HTTPException(400, "Diese Notenerkennung ist nicht verfügbar")
     if start or pending(song):
-        worker.submit(song, start, model)
+        worker.submit(song, start, model, method)
     return describe(song)
 
 

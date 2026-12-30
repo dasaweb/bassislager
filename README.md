@@ -69,6 +69,15 @@ in der Oberfläche unter der Songliste „Verknüpfung auf den Desktop legen“ 
 Braucht [uv](https://docs.astral.sh/uv/), `ffmpeg` und Node ≥ 22 oder Deno (für YouTube; Node wird unter `~/.nvm` automatisch gefunden,
 sonst `BASSISLAGER_NODE` setzen). Ohne weitere Angabe ist die App im ganzen WLAN erreichbar, `--host 127.0.0.1` sperrt das.
 
+## Updates
+
+Beim Start sehen `start.bat` und `start.sh` auf GitHub nach, ob es eine neue Version gibt, und fragen, ob sie eingespielt werden soll.
+Songs und eigene Griffe bleiben erhalten. Ohne Internet startet Bassislager einfach so.
+
+- Als ZIP geladen: Eigene Änderungen am Programm werden überschrieben, der vorige Stand liegt bis zum nächsten Update in `.update/vorher`.
+- Mit `git` geholt: Aktualisiert wird nur auf dem Branch `main` ohne eigene Änderungen.
+- Abschalten: eine leere Datei `keine-updates.txt` neben `start.bat` legen. Dann wird GitHub beim Start nicht gefragt.
+
 Hat sich der Code geändert, erscheint in der Oberfläche „Neue Version vorhanden“. „Aktualisieren“ lädt die Seite neu
 und startet, falls nötig, auch den Server neu (nicht während einer Analyse).
 

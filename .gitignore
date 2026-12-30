@@ -5,3 +5,5 @@ __pycache__/
 vendor-models/
 tools/
 hoerproben/
+.update/
+keine-updates*

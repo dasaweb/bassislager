@@ -614,3 +614,77 @@ def test_hardware_hint(monkeypatch, probe, smi, usable, expected):
         assert ("gründlich" if usable else "schnell") in chosen
     finally:
         hardware.card.cache_clear()
+
+
+@pytest.fixture
+def release(tmp_path, monkeypatch):
+    """Installierte Version 0.1.0 und ein Paket v0.2.0 zum Laden, beides nur auf der Platte."""
+    import zipfile
+    from bassislager import upgrade
+    root = tmp_path / "app"
+    (root / "data").mkdir(parents=True)
+    for name, text in {"pyproject.toml": '[project]\nversion = "0.1.0"', "start.bat": "alt", "same.txt": "x", "data/song": "meins"}.items():
+        (root / name).write_text(text)
+    pack = tmp_path / "archive/refs/tags/v0.2.0.zip"
+    pack.parent.mkdir(parents=True)
+    with zipfile.ZipFile(pack, "w") as z:
+        for name, text in {"pyproject.toml": '[project]\nversion = "0.2.0"', "start.bat": "neu", "same.txt": "x",
+                           "web/new.js": "neu", "data/song": "fremd"}.items():
+            z.writestr(f"bassislager-0.2.0/{name}", text)
+    (tmp_path / "latest").write_text('{"tag_name": "v0.2.0", "body": "Neu:\\n\\u001b[31mrot"}')
+    monkeypatch.setattr(upgrade, "ROOT", root)
+    monkeypatch.setattr(upgrade, "REPO", tmp_path.as_uri())
+    monkeypatch.setattr(upgrade, "LATEST", (tmp_path / "latest").as_uri())
+    monkeypatch.setattr(upgrade.sys, "stdin", type("Tty", (), {"isatty": lambda self: True})())
+    monkeypatch.setattr(upgrade, "agreed", lambda: True)
+    return upgrade, root
+
+
+def test_update_from_zip(release, monkeypatch, capsys):
+    upgrade, root = release
+    monkeypatch.setattr(upgrade, "agreed", lambda: False)
+    assert upgrade.main() == 0 and (root / "start.bat").read_text() == "alt"
+    assert "\x1b" not in capsys.readouterr().out
+    monkeypatch.setattr(upgrade, "agreed", lambda: True)
+    assert upgrade.main() == upgrade.UPDATED
+    assert (root / "start.bat").read_text() == "neu" and (root / "web/new.js").exists()
+    assert (root / "data/song").read_text() == "meins"
+    assert (root / ".update/vorher/start.bat").read_text() == "alt" and not (root / ".update/vorher/same.txt").exists()
+    assert upgrade.main() == 0                               # jetzt aktuell
+
+
+def test_failed_update_keeps_the_old_version(release, monkeypatch):
+    upgrade, root = release
+    replace = upgrade.os.replace
+
+    def broken(a, b):
+        if b.name == "new.js":
+            raise PermissionError("gesperrt")
+        replace(a, b)
+    monkeypatch.setattr(upgrade.os, "replace", broken)
+    assert upgrade.main() == 0 and upgrade.version(root) == "0.1.0" and (root / "start.bat").read_text() == "alt"
+    monkeypatch.setattr(upgrade, "LATEST", (root / "gibtsnicht").as_uri())
+    assert upgrade.main() == 0                               # offline
+    (root / "keine-updates.txt").touch()
+    monkeypatch.setattr(upgrade, "latest", lambda: 1 / 0)
+    assert upgrade.main() == 0
+
+
+def test_update_with_git(release, tmp_path):
+    import subprocess
+    upgrade, root = release
+
+    def git(*args, at=root):
+        subprocess.run(["git", "-c", "user.name=x", "-c", "user.email=x@example.org", *args], cwd=at, check=True, capture_output=True)
+    git("init", "-b", "main")
+    git("add", ".")
+    git("commit", "-m", "alt")
+    origin = tmp_path.parent / f"{tmp_path.name}.git"        # REPO + ".git"
+    git("clone", str(root), str(origin))
+    (origin / "pyproject.toml").write_text('[project]\nversion = "0.2.0"')
+    git("commit", "-am", "neu", at=origin)
+    git("tag", "v0.2.0", at=origin)
+    (root / "start.bat").write_text("eigene Änderung")
+    assert upgrade.main() == 0 and upgrade.version(root) == "0.1.0"
+    git("checkout", "start.bat")
+    assert upgrade.main() == upgrade.UPDATED and upgrade.version(root) == "0.2.0"

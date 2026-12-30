@@ -14,6 +14,15 @@ set "PYTHONUTF8=1"
 powershell -NoProfile -ExecutionPolicy Bypass -File "windows\setup.ps1"
 if not "%errorlevel%"=="0" goto failed
 
+rem Neue Version? Der Block ist vor dem Update komplett gelesen, danach startet diese Datei von vorn.
+if exist ".venv\Scripts\python.exe" if not defined BASSISLAGER_UPDATED (
+    ".venv\Scripts\python.exe" -m bassislager.upgrade
+    if errorlevel 43 if not errorlevel 44 (
+        set "BASSISLAGER_UPDATED=1"
+        "%~f0" %*
+    )
+)
+
 if not exist ".venv" echo Pakete werden geladen, das sind mehrere Gigabyte. Bitte dieses Fenster offen lassen.
 uv sync --frozen --no-dev
 if not "%errorlevel%"=="0" goto failed

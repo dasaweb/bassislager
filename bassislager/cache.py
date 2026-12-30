@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-DATA = Path(os.environ.get("BASSTEACHER_DATA", Path(__file__).resolve().parent.parent / "data"))
+DATA = Path(os.environ.get("BASSISLAGER_DATA", Path(__file__).resolve().parent.parent / "data"))
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")          # YouTube
 FILE_RE = re.compile(r"^file-[0-9a-f]{16}$")        # eigene Datei: Anfang ihrer Prüfsumme
 YT_HOSTS = {"youtube.com", "m.youtube.com", "music.youtube.com", "youtube-nocookie.com"}

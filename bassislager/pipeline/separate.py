@@ -35,7 +35,7 @@ MODELS = {
 
 def default() -> str:
     """Vorgabe für neue Songs: gründlich nur mit Grafikkarte, sonst dauert es zu lange."""
-    return os.environ.get("BASSTEACHER_SEPARATOR") or ("htdemucs_ft" if hardware.card().usable else "htdemucs")
+    return os.environ.get("BASSISLAGER_SEPARATOR") or ("htdemucs_ft" if hardware.card().usable else "htdemucs")
 
 
 def device() -> str:

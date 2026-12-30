@@ -45,7 +45,7 @@ def run(song, report=lambda fraction, detail="": None) -> None:
         report(0.9 * min(1, sum(done.values()) / total) if total else None,
                f"{kind}: {_mb(got)} von {_mb(sizes[fmt])} MB{speed}")
 
-    node = os.environ.get("BASSTEACHER_NODE") or node_path()
+    node = os.environ.get("BASSISLAGER_NODE") or node_path()
     opts = {
         "format": "bv*[vcodec^=avc1][height<=720]+ba/b[height<=720]/bv*+ba/b",
         "outtmpl": str(song.path("source.%(ext)s")),

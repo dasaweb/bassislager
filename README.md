@@ -46,11 +46,11 @@ Getestet unter Windows 11 mit NVIDIA-Karte. Hakt es, bitte ein Issue mit der Mel
    ```bash
    git clone https://github.com/dasaweb/bassislager.git ~/bassislager
    cd ~/bassislager
-   uv run python -m bassteacher
+   uv run python -m bassislager
    ```
    Der erste Start lädt mehrere Gigabyte. Dann in Windows <http://localhost:8321> öffnen. Beenden mit `Strg+C`.
 
-Beim nächsten Mal reichen `cd ~/bassislager` und `uv run python -m bassteacher`.
+Beim nächsten Mal reichen `cd ~/bassislager` und `uv run python -m bassislager`.
 
 - Eine NVIDIA-Karte funktioniert auch in WSL. Dafür genügt der normale Treiber in Windows, in Ubuntu keinen eigenen installieren.
 - Den Ordner in Ubuntu lassen (`~/…`), nicht unter `/mnt/c/…`: dort sind Dateizugriffe deutlich langsamer.
@@ -60,11 +60,11 @@ Beim nächsten Mal reichen `cd ~/bassislager` und `uv run python -m bassteacher`
 
 ```bash
 uv sync
-uv run python -m bassteacher     # http://localhost:8321
+uv run python -m bassislager     # http://localhost:8321
 ```
 
 Braucht [uv](https://docs.astral.sh/uv/), `ffmpeg` und Node ≥ 22 oder Deno (für YouTube; Node wird unter `~/.nvm` automatisch gefunden,
-sonst `BASSTEACHER_NODE` setzen). Ohne weitere Angabe ist die App im ganzen WLAN erreichbar, `--host 127.0.0.1` sperrt das.
+sonst `BASSISLAGER_NODE` setzen). Ohne weitere Angabe ist die App im ganzen WLAN erreichbar, `--host 127.0.0.1` sperrt das.
 
 Hat sich der Code geändert, erscheint in der Oberfläche „Neue Version vorhanden“. „Aktualisieren“ lädt die Seite neu
 und startet, falls nötig, auch den Server neu (nicht während einer Analyse).
@@ -146,7 +146,7 @@ Eine NVIDIA-Karte ab 3 GB wird automatisch genutzt, sonst rechnet der Prozessor.
 
 ## Aufbau
 
-`bassteacher/jobs.py` listet die Schritte. Wer einen Schritt ändert, erhöht dort seine Version; dann
+`bassislager/jobs.py` listet die Schritte. Wer einen Schritt ändert, erhöht dort seine Version; dann
 rechnet der Cache nur ihn und die davon abhängigen Schritte neu. Quantisierung und Fingersatz
 (`quantize.py`, `fretting.py`, `alphatex.py`) laufen bei jedem Öffnen und werden nicht gecacht.
 

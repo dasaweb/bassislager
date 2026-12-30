@@ -8,7 +8,7 @@ import uvicorn
 
 from . import hardware
 
-parser = argparse.ArgumentParser(prog="bassteacher")
+parser = argparse.ArgumentParser(prog="bassislager")
 parser.add_argument("--host", default="0.0.0.0", help="127.0.0.1 = nur dieser Rechner")
 parser.add_argument("--port", type=int, default=8321)
 parser.add_argument("--open", action="store_true", help="Browser öffnen, sobald der Server läuft")
@@ -30,4 +30,4 @@ threading.Thread(target=hardware.card, daemon=True).start()   # prüfen, währen
 from .pipeline import separate   # noqa: E402  (lädt torch, das dauert)
 
 print(f"\n{hardware.summary(separate.MODELS, separate.default())}\n", flush=True)
-uvicorn.run("bassteacher.app:app", host=args.host, port=args.port)
+uvicorn.run("bassislager.app:app", host=args.host, port=args.port)

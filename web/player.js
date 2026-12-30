@@ -597,7 +597,7 @@ export async function openPlayer(id) {
       if (a !== b) { setMarks(a, b, true); video.currentTime = barStart(a); } else jump(beatTime(from));
       if (video.paused) start().catch((e) => { $("playerMessage").textContent = e.message; });
     });
-    window.bassteacherTab = tab;
+    window.bassislagerTab = tab;
     await loadTab();
     if (settings.by !== by) transpose();
   } catch (e) {

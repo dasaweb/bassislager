@@ -5,10 +5,10 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from bassteacher import cache, hardware, jobs
-from bassteacher.pipeline.alphatex import render
-from bassteacher.pipeline.fretting import TUNINGS, assign, fold, parse_tuning
-from bassteacher.pipeline.quantize import TPB, bar_phases, quantize
+from bassislager import cache, hardware, jobs
+from bassislager.pipeline.alphatex import render
+from bassislager.pipeline.fretting import TUNINGS, assign, fold, parse_tuning
+from bassislager.pipeline.quantize import TPB, bar_phases, quantize
 
 VID = "Zi_XLOBDo_Y"
 
@@ -135,7 +135,7 @@ def test_cache_runs_only_stale_stages(tmp_path, monkeypatch):
     ran = []
     fake = [(n, l, (lambda song, report, n=n: ran.append(n)), v, d) for n, l, _, v, d in jobs.STAGES]
     monkeypatch.setattr(jobs, "STAGES", fake)
-    monkeypatch.setenv("BASSTEACHER_SEPARATOR", "htdemucs")
+    monkeypatch.setenv("BASSISLAGER_SEPARATOR", "htdemucs")
     song = cache.Song(VID)
     jobs.process(song)
     assert ran == ["download", "separate", "beats", "transcribe", "mux"]
@@ -170,7 +170,7 @@ def test_interrupted_job_resumes(tmp_path, monkeypatch):
 def test_synthetic_bassline(tmp_path):
     """Bekannte Linie als Audio durch Basic Pitch und Quantisierung schicken."""
     import soundfile as sf
-    from bassteacher.pipeline.transcribe import notes_from_audio
+    from bassislager.pipeline.transcribe import notes_from_audio
     riff, sr = [42, 37, 40, 42, 40, 37, 35, 37, 33, 33, 45, 33, 38, 38, 31, 28] * 2, 44100
     audio = np.zeros(int(sr * 18))
     for i, p in enumerate(riff):
@@ -188,7 +188,7 @@ def test_synthetic_bassline(tmp_path):
 
 
 def test_bleed_is_dropped():
-    from bassteacher.pipeline.transcribe import drop_bleed
+    from bassislager.pipeline.transcribe import drop_bleed
     audio = np.concatenate([np.full(1000, 0.0005), np.full(9000, 0.2)])
     notes = [{"start": i / 10, "end": i / 10 + 0.1, "pitch": 40, "vel": 0.5} for i in range(10)]
     assert drop_bleed(notes, audio, 10000)[0]["start"] == 0.1
@@ -246,7 +246,7 @@ def test_delete_song(tmp_path, monkeypatch):
 
 
 def test_instruments_sum_to_rest():
-    from bassteacher.pipeline.separate import instruments
+    from bassislager.pipeline.separate import instruments
     rng = np.random.default_rng(1)
     rest = rng.normal(size=(100, 2))
     quiet = {"vocals": rng.normal(size=(100, 2)) * 0.1, "sitar": rng.normal(size=(100, 2)) * 1e-4}
@@ -263,7 +263,7 @@ def test_instruments_sum_to_rest():
 def test_mux_keeps_instruments_apart(tmp_path, monkeypatch, count):
     import subprocess
     import soundfile as sf
-    from bassteacher.pipeline import mux
+    from bassislager.pipeline import mux
     monkeypatch.setattr(cache, "DATA", tmp_path)
     song, sr = cache.Song(VID), 44100
     names = [f"i{k}" for k in range(count)]
@@ -307,7 +307,7 @@ def test_restart_runs_step_and_dependents(tmp_path, monkeypatch, start, expected
 def test_transpose(tmp_path, monkeypatch):
     import subprocess
     import soundfile as sf
-    from bassteacher.pipeline import mux, transpose
+    from bassislager.pipeline import mux, transpose
     monkeypatch.setattr(cache, "DATA", tmp_path)
     monkeypatch.setattr(transpose, "KEEP", 1)
     song, sr = cache.Song(VID), 44100
@@ -339,7 +339,7 @@ def test_transpose(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("seconds", [9.98, 10.02, 35])
 def test_shift_stays_in_time(seconds):
-    from bassteacher.pipeline.transpose import shift
+    from bassislager.pipeline.transpose import shift
     sr = 44100
     t = np.arange(int(seconds * sr)) / sr
     data = (0.3 * np.sin(2 * np.pi * 110 * t) * (t % 0.5 < 0.25)).astype(np.float32)   # Ton alle 0,5 s
@@ -354,7 +354,7 @@ def test_shift_stays_in_time(seconds):
 
 @pytest.mark.parametrize("by", [-12, -5, 1, 7, 12])
 def test_shift_keeps_level(by):
-    from bassteacher.pipeline.transpose import shift
+    from bassislager.pipeline.transpose import shift
     sr = 44100
     for freq in (55, 300, 1000):
         data = (0.2 * np.sin(2 * np.pi * freq * np.arange(12 * sr) / sr)).astype(np.float32)
@@ -379,8 +379,8 @@ def test_order(tmp_path, monkeypatch):
 
 
 def test_key_estimate():
-    from bassteacher.pipeline import key
-    from bassteacher.pipeline.quantize import Note
+    from bassislager.pipeline import key
+    from bassislager.pipeline.quantize import Note
     def heard(steps, tonic, root=3.0):
         w = np.zeros(12)
         for s in steps:
@@ -399,7 +399,7 @@ def test_key_estimate():
 
 
 def test_scale_patterns():
-    from bassteacher.pipeline.fretting import Style, pattern
+    from bassislager.pipeline.fretting import Style, pattern
     major, minor = [0, 2, 4, 5, 7, 9, 11, 12], [0, 2, 3, 5, 7, 8, 10, 12]
     def play(root, steps, **kw):
         homes = pattern(root % 12, steps is minor, TUNINGS[4], **kw)
@@ -416,7 +416,7 @@ def test_scale_patterns():
 
 
 def test_ringing_note_is_not_a_new_attack():
-    from bassteacher.pipeline.cleanup import rises, select
+    from bassislager.pipeline.cleanup import rises, select
     sr = 4410
     t = np.arange(3 * sr) / sr
     audio = 0.3 * np.sin(2 * np.pi * 55 * t) * np.where(t < 2, np.exp(-t), np.exp(2 - t))   # Anschläge bei 0 und 2 s
@@ -428,7 +428,7 @@ def test_ringing_note_is_not_a_new_attack():
 
 
 def test_fretting_style():
-    from bassteacher.pipeline.fretting import Style
+    from bassislager.pipeline.fretting import Style
     line = [33, 36, 38, 40, 43, 40, 38, 36] * 2
     assert any(f == 0 for _, f in assign(line))
     assert all(f > 0 for _, f in assign(line, style=Style(open="avoid")))
@@ -441,9 +441,9 @@ def test_fretting_style():
 
 
 def test_model_choice(tmp_path, monkeypatch):
-    from bassteacher.pipeline import separate
+    from bassislager.pipeline import separate
     monkeypatch.setattr(cache, "DATA", tmp_path)
-    monkeypatch.delenv("BASSTEACHER_SEPARATOR", raising=False)
+    monkeypatch.delenv("BASSISLAGER_SEPARATOR", raising=False)
     monkeypatch.setattr(jobs.Worker, "_loop", lambda self: None)
     monkeypatch.setattr(jobs, "STAGES", [(n, l, lambda s, r: None, v, d) for n, l, _, v, d in jobs.STAGES])
     song = cache.Song(VID)
@@ -462,8 +462,8 @@ def test_model_choice(tmp_path, monkeypatch):
 
 
 def test_strings_chosen_by_hand():
-    from bassteacher.pipeline.fretting import by_hand, strings_for
-    from bassteacher.pipeline.quantize import Note
+    from bassislager.pipeline.fretting import by_hand, strings_for
+    from bassislager.pipeline.quantize import Note
     assert strings_for(45, TUNINGS[4]) == [1, 2, 3, 4] and strings_for(28, TUNINGS[4]) == [4]
     notes = [Note(0, 3, 45, 1.0), Note(3, 6, 45, 1.2), Note(6, 9, 28, 1.4)]
     frets = assign([n.pitch for n in notes])
@@ -477,7 +477,7 @@ def test_strings_chosen_by_hand():
 
 
 def test_frets_are_stored_and_undone(tmp_path, monkeypatch):
-    from bassteacher import app
+    from bassislager import app
     monkeypatch.setattr(cache, "DATA", tmp_path)
     song = cache.Song(VID)
     song.update()
@@ -501,8 +501,8 @@ def test_score_notation():
 def test_local_files(tmp_path, monkeypatch):
     import subprocess
     from fastapi.testclient import TestClient
-    from bassteacher import app
-    from bassteacher.pipeline import download, separate
+    from bassislager import app
+    from bassislager.pipeline import download, separate
     monkeypatch.setattr(cache, "DATA", tmp_path / "data")
     monkeypatch.setattr(app.worker, "submit", lambda song, *a: song.update(separator=separate.default()))
     web = TestClient(app.app)
@@ -544,7 +544,7 @@ def test_local_files(tmp_path, monkeypatch):
 
 def test_delete_while_file_is_open(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
-    from bassteacher import app
+    from bassislager import app
     monkeypatch.setattr(cache, "DATA", tmp_path)
     monkeypatch.setattr(cache.time, "sleep", lambda s: None)
     cache.Song(VID).update(title="x")
@@ -565,8 +565,8 @@ def test_delete_while_file_is_open(tmp_path, monkeypatch):
     ("", "NVIDIA GeForce GTX 780", False, "gefunden, aber nicht nutzbar"),
     ("", "", False, "keine von NVIDIA gefunden")])
 def test_hardware_hint(monkeypatch, probe, smi, usable, expected):
-    from bassteacher.pipeline import separate
-    monkeypatch.delenv("BASSTEACHER_SEPARATOR", raising=False)
+    from bassislager.pipeline import separate
+    monkeypatch.delenv("BASSISLAGER_SEPARATOR", raising=False)
     monkeypatch.setattr(hardware, "_output", lambda *c: smi if c[0] == "nvidia-smi" else probe)
     hardware.card.cache_clear()
     try:

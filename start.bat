@@ -18,11 +18,11 @@ if errorlevel 1 goto failed
 echo.
 echo Bassislager laeuft, solange dieses Fenster offen ist. Beenden: Fenster schliessen.
 echo.
-set "BASSTEACHER_LOOP=1"
+set "BASSISLAGER_LOOP=1"
 set "OPEN=--open"
 echo Grafikkarte wird geprueft ...
 :run
-".venv\Scripts\python.exe" -m bassteacher --host 127.0.0.1 %OPEN% %*
+".venv\Scripts\python.exe" -m bassislager --host 127.0.0.1 %OPEN% %*
 set "CODE=%errorlevel%"
 set "OPEN="
 if "%CODE%"=="42" goto run

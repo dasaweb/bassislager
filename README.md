@@ -46,11 +46,12 @@ Getestet unter Windows 11 mit NVIDIA-Karte. Hakt es, bitte ein Issue mit der Mel
    ```bash
    git clone https://github.com/dasaweb/bassislager.git ~/bassislager
    cd ~/bassislager
-   uv run python -m bassislager
+   ./start.sh
    ```
-   Der erste Start lädt mehrere Gigabyte. Dann in Windows <http://localhost:8321> öffnen. Beenden mit `Strg+C`.
+   Der erste Start lädt mehrere Gigabyte. Danach öffnet sich der Browser in Windows, sonst <http://localhost:8321> aufrufen. Beenden mit `Strg+C`.
 
-Beim nächsten Mal reichen `cd ~/bassislager` und `uv run python -m bassislager`.
+Beim nächsten Mal reicht `~/bassislager/start.sh`. Oder ohne Ubuntu-Fenster: im Windows-Explorer
+`\\wsl.localhost\Ubuntu\home\<Name>\bassislager` öffnen und `start.bat` doppelklicken.
 
 - Eine NVIDIA-Karte funktioniert auch in WSL. Dafür genügt der normale Treiber in Windows, in Ubuntu keinen eigenen installieren.
 - Den Ordner in Ubuntu lassen (`~/…`), nicht unter `/mnt/c/…`: dort sind Dateizugriffe deutlich langsamer.
@@ -59,8 +60,7 @@ Beim nächsten Mal reichen `cd ~/bassislager` und `uv run python -m bassislager`
 ## Start unter Linux
 
 ```bash
-uv sync
-uv run python -m bassislager     # http://localhost:8321
+./start.sh     # http://localhost:8321
 ```
 
 Braucht [uv](https://docs.astral.sh/uv/), `ffmpeg` und Node ≥ 22 oder Deno (für YouTube; Node wird unter `~/.nvm` automatisch gefunden,

@@ -35,5 +35,5 @@ def restart() -> None:
         time.sleep(0.3)
         if "BASSISLAGER_LOOP" in os.environ:   # start.bat startet neu; Windows kann Prozesse nicht ersetzen
             os._exit(42)
-        os.execv(sys.executable, [sys.executable, "-m", "bassislager", *sys.argv[1:]])
+        os.execv(sys.executable, [sys.executable, "-m", "bassislager", *(a for a in sys.argv[1:] if a != "--open")])
     threading.Thread(target=swap, daemon=True).start()
